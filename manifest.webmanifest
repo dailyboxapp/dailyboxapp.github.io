@@ -1,7 +1,7 @@
 {
- "name": "Caja diaria del negocio",
- "short_name": "Caja diaria",
- "description": "Ingresos, salidas, saldo y semáforo de caja del negocio.",
+ "name": "Daily Box",
+ "short_name": "Daily Box",
+ "description": "Daily Box: ingresos, salidas, saldo y semáforo de caja del negocio.",
  "lang": "es-CO",
  "start_url": "./",
  "scope": "./",
