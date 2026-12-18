@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Caja diaria del negocio</title>
+<meta name="description" content="Registra ingresos y salidas del día y mira tu saldo de caja, el resumen del mes y el semáforo de caja.">
+<meta name="theme-color" content="#0b1f4b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Caja diaria">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@600;700;800&family=Red+Hat+Text:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#070f26);--panel:light-dark(#ffffff,#0f1d3f);--soft:light-dark(#f1f3f8,#16264d);
+--ink:light-dark(#0b1f4b,#e9edf7);--mute:light-dark(#4b5878,#a7b2cc);--line:light-dark(#d9deea,#24356a);
+--band:#0b1f4b;--acc:#e0115f;--in:light-dark(#11804a,#3fd08a);--out:light-dark(#b42318,#ff7a6b);
+--g:#1f9d55;--y:#f2b705;--r:#d92d20}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Red Hat Text",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Red Hat Display",system-ui,sans-serif;line-height:1.1;margin:0}
+h2{font-size:24px;margin-bottom:12px}h3{font-size:17px;margin-bottom:8px}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important;animation:none!important}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit}
+input,select{font-size:16px;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);width:100%}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700}
+button.pri{background:var(--band);color:#fff;border-color:var(--band)}
+:root:not([data-theme=light]) button.pri{background:light-dark(#0b1f4b,#e9edf7);color:light-dark(#fff,#0b1f4b)}
+button.dan{color:var(--out)}
+label{font-size:14px;font-weight:500;color:var(--mute);display:block;margin-bottom:4px}
+
+/* banda superior */
+header{background:var(--band);color:#fff;padding:calc(20px + env(safe-area-inset-top)) 0 24px}
+.top button{background:#fff;color:#0b1f4b;border-color:#fff;min-height:38px;padding:6px 14px}
+.top .r{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#restore{position:absolute;opacity:0;width:1px;height:1px}
+.top{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.top h1{font-size:20px}.sync{font-size:13px;opacity:.8}
+.hero{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;margin-top:18px;align-items:end}
+.saldo small{display:block;font-size:15px;opacity:.85}
+.saldo b{display:block;font:800 clamp(38px,8vw,60px)/1.05 "Red Hat Display",sans-serif;letter-spacing:-.01em;overflow-wrap:anywhere}
+.light{display:flex;gap:12px;align-items:center;margin-top:12px;background:rgba(255,255,255,.08);border-radius:12px;padding:10px 14px}
+.bulbs{display:flex;gap:6px;flex:none;background:#050d22;padding:6px;border-radius:20px}
+.bulbs i{width:18px;height:18px;border-radius:50%;background:#2a3557;display:block}
+.bulbs i.on.r{background:var(--r);box-shadow:0 0 10px var(--r)}.bulbs i.on.y{background:var(--y);box-shadow:0 0 10px var(--y)}.bulbs i.on.g{background:var(--g);box-shadow:0 0 10px var(--g)}
+.light p{margin:0;font-size:15px}
+.today{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media(max-width:480px){.today{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.today>div{background:rgba(255,255,255,.08);border-radius:12px;padding:10px 12px}
+.today span{font-size:13px;opacity:.85;display:block}.today strong{font:700 clamp(17px,3vw,22px) "Red Hat Display",sans-serif;overflow-wrap:anywhere}
+.meta{grid-column:1/-1;font-size:14px}
+.track{height:10px;background:rgba(255,255,255,.15);border-radius:6px;overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:var(--acc);border-radius:6px}
+.setup{margin-top:14px;background:var(--acc);color:#fff;padding:10px 14px;border-radius:12px;font-weight:500}
+.setup a{color:#fff;font-weight:700}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto}
+nav a{flex:none;padding:12px 12px;color:var(--ink);text-decoration:none;font-weight:700;font-size:15px}
+nav a:hover{color:var(--acc)}
+
+main section{padding:28px 0;border-bottom:1px solid var(--line)}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+@media(max-width:820px){.hero,.grid2{grid-template-columns:minmax(0,1fr)}}
+
+/* formulario */
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.seg input,.chips input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}
+.seg label{margin:0;text-align:center;padding:12px;border-radius:12px;border:2px solid var(--line);font:700 18px "Red Hat Display",sans-serif;color:var(--ink);cursor:pointer}
+#t-in:checked+label{background:var(--in);border-color:var(--in);color:#fff}
+#t-out:checked+label{background:var(--out);border-color:var(--out);color:#fff}
+.seg input:focus-visible+label,.chips input:focus-visible+label{outline:3px solid var(--acc);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+.chips label{margin:0;padding:9px 12px;border:1px solid var(--line);border-radius:22px;color:var(--ink);font-size:15px;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.chips input:checked+label{background:var(--band);border-color:var(--band);color:#fff}
+:root:not([data-theme=light]) .chips input:checked+label{background:light-dark(#0b1f4b,#e9edf7);color:light-dark(#fff,#0b1f4b)}
+.chips label.ret{border-color:var(--acc)}
+.chips input:checked+label.ret{background:var(--acc);border-color:var(--acc);color:#fff}
+.amt{font:800 30px "Red Hat Display",sans-serif;min-height:60px}
+.row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:14px}
+.f{margin-bottom:14px}
+.go{width:100%;font-size:18px;min-height:52px}
+.editing{background:var(--soft);padding:8px 12px;border-radius:10px;margin-bottom:12px;display:flex;justify-content:space-between;align-items:center;gap:8px}
+
+/* resúmenes */
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kpi{background:var(--soft);border-radius:12px;padding:12px}
+.kpi span{font-size:14px;color:var(--mute);display:block}
+.kpi strong{font:700 clamp(19px,3vw,24px) "Red Hat Display",sans-serif;overflow-wrap:anywhere}
+.kpi.big{grid-column:1/-1}.kpi.big strong{font-size:clamp(24px,4vw,32px)}
+.pos{color:var(--in)}.neg{color:var(--out)}.mag{color:var(--acc)}
+.bars{display:grid;gap:8px}
+.bar{display:grid;grid-template-columns:minmax(0,10em) minmax(0,1fr) auto;gap:10px;align-items:center;font-size:14px}
+.bar .t{height:14px;background:var(--soft);border-radius:7px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--mute);border-radius:7px}
+.bar.r .t i{background:var(--acc)}.bar.r{font-weight:700}
+.bar.in .t i{background:var(--in)}
+.versus{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:14px 0}
+.split{display:flex;height:22px;border-radius:11px;overflow:hidden;background:var(--soft);margin:8px 0 4px}
+.split i{display:block;height:100%}
+.note{font-size:14px;color:var(--mute)}
+.msg{background:var(--soft);border-left:4px solid var(--acc);padding:10px 12px;border-radius:8px;margin-top:12px;font-size:15px}
+
+/* historial */
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:10px}
+@media(max-width:700px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.quick{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.quick button{min-height:38px;padding:6px 12px;font-weight:500}
+.tot{display:flex;flex-wrap:wrap;gap:16px;font-size:15px;margin-bottom:10px}
+.list{list-style:none;margin:0;padding:0}
+.list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.list .d{font-size:13px;color:var(--mute)}.list .c{font-weight:700}
+.list .m{font:700 17px "Red Hat Display",sans-serif;text-align:end;white-space:nowrap}
+.list .b{display:flex;gap:4px}.list .b button{min-height:40px;padding:4px 10px;font-weight:500;font-size:14px}
+.empty{padding:20px;text-align:center;color:var(--mute);background:var(--soft);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line)}
+td.n,th.n{text-align:end;white-space:nowrap}
+.scroll{overflow-x:auto}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btnl{margin:0;min-height:44px;padding:8px 16px;border-radius:10px;border:1px solid var(--line);background:var(--panel);cursor:pointer;font-weight:700;color:var(--ink);font-size:16px;display:inline-flex;align-items:center}
+
+/* modal y aviso */
+.modal{position:fixed;inset:0;background:rgba(5,13,34,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:20}
+.modal.on{display:flex}
+.modal .card{max-width:460px;width:100%}
+.modal p{margin:0 0 16px;white-space:pre-line}
+#toast{position:fixed;left:50%;bottom:16px;transform:translateX(-50%);background:var(--band);color:#fff;padding:10px 14px;border-radius:12px;display:none;gap:12px;align-items:center;z-index:15;max-width:calc(100% - 32px);box-shadow:0 6px 24px rgba(0,0,0,.25)}
+#toast.on{display:flex}#toast button{background:transparent;color:#fff;border-color:rgba(255,255,255,.5);min-height:36px;padding:4px 10px}
+/* aviso de éxito estilo iPhone */
+.ok{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:24px;z-index:30;background:rgba(5,13,34,.25);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
+.ok.on{display:flex;animation:fade .2s ease-out}
+.ok .box{width:min(300px,100%);background:light-dark(rgba(255,255,255,.96),rgba(28,36,60,.96));border-radius:22px;padding:28px 22px 18px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.25);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.ok svg{width:76px;height:76px;display:block;margin:0 auto 14px}
+.ok circle{fill:#34c759}
+.ok path{fill:none;stroke:#fff;stroke-width:7;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:60;stroke-dashoffset:60;animation:tick .45s .15s ease-out forwards}
+.ok h3{font-size:19px;margin:0 0 4px}
+.ok p{margin:0 0 18px;color:var(--mute);font-size:15px}
+.ok button{width:100%;background:#007aff;border-color:#007aff;color:#fff;border-radius:12px}
+@keyframes pop{from{transform:scale(.7);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fade{from{opacity:0}}
+@keyframes tick{to{stroke-dashoffset:0}}
+@media(prefers-reduced-motion:reduce){.ok path{stroke-dashoffset:0}}
+footer{padding:24px 0 80px;font-size:13px;color:var(--mute)}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="top"><h1>Caja diaria del negocio</h1><div class="r"><span class="sync" id="sync">Guardado en este equipo</span><button type="button" id="install" hidden>Instalar app</button></div></div>
+  <div class="hero">
+   <div class="saldo">
+    <small>Saldo de caja actual (efectivo + bancos)</small>
+    <b id="saldo">$0</b>
+    <div class="light"><div class="bulbs" aria-hidden="true"><i class="r" id="b-r"></i><i class="y" id="b-y"></i><i class="g" id="b-g"></i></div><p id="semaforo">Configura tu colchón mínimo para activar el semáforo.</p></div>
+   </div>
+   <div class="today">
+    <div><span>Saldo inicial</span><strong id="h-ini">$0</strong></div>
+    <div><span>Entró hoy</span><strong id="h-in">$0</strong></div>
+    <div><span>Salió hoy</span><strong id="h-out">$0</strong></div>
+    <div><span>Neto del día</span><strong id="h-net">$0</strong></div>
+    <div class="meta" id="meta-box" hidden><span id="meta-txt"></span><div class="track"><i id="meta-bar" style="width:0"></i></div></div>
+   </div>
+  </div>
+  <div class="setup" id="setup" hidden>Primer paso: escribe cuánta plata tienes hoy en caja y bancos, y tu colchón mínimo. <a href="#ajustes">Ir a configuración</a></div>
+ </div>
+</header>
+<nav><div class="wrap"><a href="#registro">Registrar</a><a href="#resumen">Resumen del mes</a><a href="#historial">Historial</a><a href="#ajustes">Configuración y cierre</a></div></nav>
+
+<main class="wrap">
+ <section id="registro" class="grid2">
+  <form class="card" id="form" autocomplete="off">
+   <h2 id="f-title">Registrar movimiento</h2>
+   <div class="editing" id="editing" hidden><span>Editando un registro</span><button type="button" id="cancel">Cancelar</button></div>
+   <div class="seg" role="radiogroup" aria-label="Tipo de movimiento">
+    <input type="radio" name="tipo" id="t-in" value="in" checked><label for="t-in">+ Ingreso</label>
+    <input type="radio" name="tipo" id="t-out" value="out"><label for="t-out">− Salida / Gasto</label>
+   </div>
+   <div class="f"><label for="monto">Monto en pesos</label><input id="monto" class="amt" inputmode="numeric" placeholder="$ 0" required></div>
+   <label>Categoría</label>
+   <div class="chips" id="cats-in" role="radiogroup" aria-label="Categoría de ingreso"></div>
+   <div class="chips" id="cats-out" role="radiogroup" aria-label="Categoría de salida" hidden></div>
+   <label>Medio de pago</label>
+   <div class="chips" id="medios" role="radiogroup" aria-label="Medio de pago"></div>
+   <div class="row">
+    <div><label for="fecha">Fecha</label><input type="date" id="fecha" required></div>
+    <div><label for="nota">Nota (opcional)</label><input id="nota" maxlength="80" placeholder="Ej. Pago gas"></div>
+   </div>
+   <button class="pri go" id="go">Guardar ingreso</button>
+  </form>
+  <div class="card">
+   <h2>Hoy, <span id="hoy-txt"></span></h2>
+   <div class="kpis">
+    <div class="kpi"><span>Ventas mostrador</span><strong id="d-c0">$0</strong></div>
+    <div class="kpi"><span>Transferencia / QR</span><strong id="d-c1">$0</strong></div>
+    <div class="kpi"><span>Domicilios</span><strong id="d-c2">$0</strong></div>
+    <div class="kpi"><span>Retiros del dueño hoy</span><strong id="d-ret" class="mag">$0</strong></div>
+   </div>
+   <h3 style="margin-top:18px">Últimos registros</h3>
+   <ul class="list" id="recent"></ul>
+  </div>
+ </section>
+
+ <section id="resumen">
+  <h2>Resumen del mes <span class="note" id="ciclo-txt"></span></h2>
+  <div class="grid2">
+   <div class="card">
+    <div class="kpis">
+     <div class="kpi"><span>Ingresos del mes</span><strong id="m-in" class="pos">$0</strong></div>
+     <div class="kpi"><span>Costos y gastos del negocio</span><strong id="m-gas">$0</strong></div>
+     <div class="kpi"><span>Retiros personales</span><strong id="m-ret" class="mag">$0</strong></div>
+     <div class="kpi"><span>Lo que dejó el negocio (antes de retiros)</span><strong id="m-op">$0</strong></div>
+     <div class="kpi big"><span>Flujo neto acumulado del mes</span><strong id="m-net">$0</strong></div>
+    </div>
+    <h3 style="margin-top:18px">Ingresos por canal</h3>
+    <div class="bars" id="bars-in"></div>
+   </div>
+   <div class="card">
+    <h3>¿A dónde se fue la plata?</h3>
+    <div class="versus">
+     <div class="kpi"><span>Operación, insumos y gastos</span><strong id="v-op">$0</strong></div>
+     <div class="kpi"><span>Retiros para uso personal</span><strong id="v-ret" class="mag">$0</strong></div>
+    </div>
+    <div class="split" aria-hidden="true"><i id="s-op" style="background:var(--mute)"></i><i id="s-ret" style="background:var(--acc)"></i></div>
+    <p class="note" id="v-pct"></p>
+    <div class="bars" id="bars-out"></div>
+    <div class="msg" id="v-msg"></div>
+   </div>
+  </div>
+ </section>
+
+ <section id="historial">
+  <h2>Historial de movimientos</h2>
+  <div class="quick" id="quick">
+   <button type="button" data-q="hoy">Hoy</button><button type="button" data-q="7">Últimos 7 días</button><button type="button" data-q="ciclo">Este mes</button><button type="button" data-q="todo">Todo</button>
+  </div>
+  <div class="filters">
+   <div><label for="f-desde">Desde</label><input type="date" id="f-desde"></div>
+   <div><label for="f-hasta">Hasta</label><input type="date" id="f-hasta"></div>
+   <div><label for="f-tipo">Tipo</label><select id="f-tipo"><option value="">Todos</option><option value="in">Ingresos</option><option value="out">Salidas</option></select></div>
+   <div><label for="f-cat">Categoría</label><select id="f-cat"></select></div>
+  </div>
+  <div class="tot" id="f-tot"></div>
+  <ul class="list" id="hist"></ul>
+  <div class="btns" style="margin-top:12px"><button type="button" id="more" hidden>Ver más</button><button type="button" id="exp-f">Descargar esta lista (CSV)</button></div>
+ </section>
+
+ <section id="ajustes" class="grid2">
+  <form class="card" id="cfg-form">
+   <h2>Configuración del negocio</h2>
+   <div class="f"><label for="c-saldo">Saldo inicial de caja y bancos</label><input id="c-saldo" inputmode="numeric" placeholder="$ 0"></div>
+   <div class="f"><label for="c-inicio">Fecha desde la que cuenta ese saldo</label><input type="date" id="c-inicio"></div>
+   <div class="f"><label for="c-meta">Meta diaria de ventas (opcional)</label><input id="c-meta" inputmode="numeric" placeholder="$ 0"></div>
+   <div class="f"><label for="c-min">Alerta de caja mínima (colchón para arriendo, nómina, proveedores)</label><input id="c-min" inputmode="numeric" placeholder="$ 0"></div>
+   <button class="pri go">Guardar configuración</button>
+  </form>
+  <div class="card">
+   <h2>Cierre de mes y respaldo</h2>
+   <p class="note" style="margin-top:0">Al cerrar, el saldo final pasa como saldo inicial del nuevo mes. El historial no se borra: queda guardado y se puede consultar y descargar.</p>
+   <div class="f"><label for="c-nuevo">El nuevo mes empieza el</label><input type="date" id="c-nuevo"></div>
+   <div class="btns" style="margin-bottom:14px"><button type="button" class="pri" id="close">Cerrar mes y empezar uno nuevo</button></div>
+   <div class="btns"><button type="button" id="exp-c">Descargar mes actual (CSV)</button><button type="button" id="exp-all">Descargar todo (CSV)</button><button type="button" id="copy">Copiar resumen</button></div>
+   <h3 style="margin-top:20px">Meses cerrados</h3>
+   <div class="scroll"><table id="cierres"><thead><tr><th>Periodo</th><th class="n">Ingresos</th><th class="n">Gastos</th><th class="n">Retiros</th><th class="n">Saldo final</th></tr></thead><tbody></tbody></table></div>
+   <h3 style="margin-top:20px">Datos</h3>
+   <p class="note" style="margin-top:0">Los datos se guardan en este celular o computador. Descarga un respaldo cada semana y úsalo para pasar los datos a otro equipo.</p>
+   <div class="btns" style="margin-bottom:10px"><button type="button" id="backup">Descargar respaldo</button><label for="restore" class="btnl" tabindex="0" role="button">Restaurar respaldo</label><input type="file" id="restore" accept=".json,application/json"></div>
+   <div class="btns"><button type="button" id="demo">Cargar datos de ejemplo</button><button type="button" class="dan" id="wipe">Borrar todos los datos</button></div>
+  </div>
+ </section>
+</main>
+<footer class="wrap"><p id="ios" hidden>En iPhone: abre esta página en Safari, toca Compartir y luego «Agregar a inicio» para tenerla como app.</p>Rutina de cierre: cada noche registra lo que falte, compara el saldo con lo que hay en el cajón y en bancos, y mira el semáforo antes de gastar.</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="m-q"><div class="card"><p id="m-q"></p><div class="btns" id="m-b"></div></div></div>
+<div class="ok" id="ok" role="alertdialog" aria-modal="true" aria-labelledby="ok-t" aria-describedby="ok-d"><div class="box"><svg viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="38"/><path d="M22 39l11 11 21-23"/></svg><h3 id="ok-t">Registrado exitosamente</h3><p id="ok-d"></p><button type="button" id="ok-b">Siguiente</button></div></div>
+<div id="toast" role="status"><span id="t-txt"></span><button type="button" id="t-btn" hidden>Deshacer</button></div>
+
+<script>
+{
+const CATS={in:['Venta mostrador','Venta transferencia/QR','Domicilios','Otro ingreso'],out:['Insumos / Mercancía','Nómina / Turnos','Servicios / Arriendo','Mantenimiento / Operación','Retiro personal del dueño']};
+const RET='Retiro personal del dueño';
+const MEDIOS=['Efectivo','Transferencia / Nequi / Daviplata','Datáfono / Cuenta bancaria'];
+const LS='cajaNegocio.v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const cop=new Intl.NumberFormat('es-CO',{style:'currency',currency:'COP',maximumFractionDigits:0});
+const $$=n=>cop.format(Math.round(n||0)).replace(/\s/g,' ');
+const sg=n=>(n>0?'+':n<0?'−':'')+$$(Math.abs(n));
+const num=v=>parseInt(String(v||'').replace(/\D/g,''),10)||0;
+const grp=n=>n?n.toLocaleString('es-CO'):'';
+const pad=n=>String(n).padStart(2,'0');
+const iso=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const today=()=>iso(new Date());
+const parse=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const addDays=(s,n)=>{const d=parse(s);d.setDate(d.getDate()+n);return iso(d)};
+const fdate=s=>parse(s).toLocaleDateString('es-CO',{weekday:'short',day:'numeric',month:'short'});
+const flong=s=>parse(s).toLocaleDateString('es-CO',{day:'numeric',month:'long',year:'numeric'});
+const uid=()=>'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+let S={movs:[],cfg:{saldoIni:0,meta:0,minimo:0,inicio:today(),cierres:[],setup:false}};
+let editId=null,shown=60,db=null,base=null,dl=null;
+
+/* ---------- guardado ---------- */
+const lsSave=()=>{try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}};
+try{const r=JSON.parse(localStorage.getItem(LS)||'null');if(r&&Array.isArray(r.movs))S={movs:r.movs,cfg:{...S.cfg,...r.cfg}}}catch(e){}
+const setSync=t=>$('sync').textContent=t;
+const remote=()=>{};
+function saveMov(m){const i=S.movs.findIndex(x=>x.id===m.id);if(i>=0)S.movs[i]=m;else S.movs.push(m);lsSave();render()}
+function delMov(id){S.movs=S.movs.filter(x=>x.id!==id);lsSave();render()}
+function saveCfg(){lsSave();render()}
+
+/* ---------- cálculos ---------- */
+const sum=(a,f)=>a.reduce((s,m)=>s+(f(m)?m.monto:0),0);
+function stats(list){
+ const ing=sum(list,m=>m.tipo==='in'),ret=sum(list,m=>m.tipo==='out'&&m.cat===RET),gas=sum(list,m=>m.tipo==='out'&&m.cat!==RET);
+ return{ing,ret,gas,op:ing-gas,net:ing-gas-ret};
+}
+const cycle=()=>S.movs.filter(m=>m.fecha>=S.cfg.inicio);
+const saldoAt=(until)=>S.cfg.saldoIni+S.movs.filter(m=>m.fecha>=S.cfg.inicio&&(!until||m.fecha<until)).reduce((s,m)=>s+(m.tipo==='in'?m.monto:-m.monto),0);
+const sorted=l=>[...l].sort((a,b)=>b.fecha.localeCompare(a.fecha)||(b.ts||0)-(a.ts||0));
+
+/* ---------- formulario ---------- */
+const chip=(name,id,val,txt,cls='')=>`<input type="radio" name="${name}" id="${id}" value="${esc(val)}"><label for="${id}" class="${cls}">${esc(txt)}</label>`;
+$('cats-in').innerHTML=CATS.in.map((c,i)=>chip('cat-in','ci'+i,c,c)).join('');
+$('cats-out').innerHTML=CATS.out.map((c,i)=>chip('cat-out','co'+i,c,c,c===RET?'ret':'')).join('');
+$('medios').innerHTML=MEDIOS.map((c,i)=>chip('medio','md'+i,c,c)).join('');
+$('ci0').checked=true;$('co0').checked=true;$('md0').checked=true;
+$('fecha').value=today();
+const tipo=()=>$('t-out').checked?'out':'in';
+const pick=n=>document.querySelector(`input[name="${n}"]:checked`)?.value;
+function syncTipo(){const o=tipo()==='out';$('cats-in').hidden=o;$('cats-out').hidden=!o;$('go').textContent=editId?'Guardar cambios':o?'Guardar salida':'Guardar ingreso'}
+$('t-in').addEventListener('change',syncTipo);$('t-out').addEventListener('change',syncTipo);
+// medio sugerido según el canal de venta
+$('cats-in').addEventListener('change',e=>{const v=e.target.value;if(v==='Venta mostrador')$('md0').checked=true;if(v==='Venta transferencia/QR')$('md1').checked=true});
+const money=el=>el.addEventListener('input',()=>{el.value=grp(num(el.value))});
+['monto','c-saldo','c-meta','c-min'].forEach(i=>money($(i)));
+
+$('form').addEventListener('submit',e=>{
+ e.preventDefault();
+ const monto=num($('monto').value);
+ if(!monto){toast('Escribe el monto');$('monto').focus();return}
+ const t=tipo();
+ const old=editId&&S.movs.find(x=>x.id===editId);
+ const m={id:editId||uid(),fecha:$('fecha').value||today(),tipo:t,monto,cat:pick(t==='in'?'cat-in':'cat-out'),medio:pick('medio'),nota:$('nota').value.trim(),ts:old?.ts||Date.now()};
+ saveMov(m);
+ success(editId?'Actualizado exitosamente':'Registrado exitosamente',(t==='in'?'+':'−')+$$(monto)+' · '+m.cat);
+ endEdit();$('monto').value='';$('nota').value='';
+});
+function startEdit(id){
+ const m=S.movs.find(x=>x.id===id);if(!m)return;
+ editId=id;$(m.tipo==='in'?'t-in':'t-out').checked=true;
+ const grpId=m.tipo==='in'?'ci':'co',cats=CATS[m.tipo];const ci=cats.indexOf(m.cat);if(ci>=0)$(grpId+ci).checked=true;
+ const mi=MEDIOS.indexOf(m.medio);if(mi>=0)$('md'+mi).checked=true;
+ $('monto').value=grp(m.monto);$('fecha').value=m.fecha;$('nota').value=m.nota||'';
+ $('editing').hidden=false;$('f-title').textContent='Corregir movimiento';syncTipo();
+ $('registro').scrollIntoView();$('monto').focus({preventScroll:true});
+}
+function endEdit(){editId=null;$('editing').hidden=true;$('f-title').textContent='Registrar movimiento';syncTipo()}
+$('cancel').addEventListener('click',()=>{endEdit();$('monto').value='';$('nota').value=''});
+
+async function removeMov(id){
+ const m=S.movs.find(x=>x.id===id);if(!m)return;
+ if(!await ask(`¿Eliminar este registro?\n${m.tipo==='in'?'+':'−'}${$$(m.monto)} · ${m.cat} · ${fdate(m.fecha)}`,'Eliminar'))return;
+ delMov(id);if(editId===id)endEdit();
+ toast('Registro eliminado',()=>saveMov(m));
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button[data-e],button[data-d]');if(!b)return;
+ if(b.dataset.e)startEdit(b.dataset.e);else removeMov(b.dataset.d);
+});
+
+/* ---------- vistas ---------- */
+const row=m=>`<li><div><div class="c">${esc(m.cat)}</div><div class="d">${esc(fdate(m.fecha))} · ${esc(m.medio||'')}${m.nota?' · '+esc(m.nota):''}</div></div><div class="m ${m.tipo==='in'?'pos':m.cat===RET?'mag':'neg'}">${m.tipo==='in'?'+':'−'}${esc($$(m.monto))}</div><div class="b"><button type="button" data-e="${esc(m.id)}" aria-label="Editar">Editar</button><button type="button" data-d="${esc(m.id)}" aria-label="Eliminar">✕</button></div></li>`;
+const bars=(items,max,cls)=>items.map(([k,v])=>`<div class="bar ${k===RET?'r':cls}"><span>${esc(k)}</span><div class="t"><i style="width:${max?Math.max(v?2:0,v/max*100):0}%"></i></div><span>${esc($$(v))}</span></div>`).join('');
+const setTxt=(id,t,cls)=>{const el=$(id);el.textContent=t;if(cls!==undefined)el.className=cls};
+
+function render(){
+ const c=S.cfg,T=today(),saldo=saldoAt();
+ const hoy=S.movs.filter(m=>m.fecha===T),hs=stats(hoy),cyc=cycle(),ms=stats(cyc);
+ setTxt('saldo',$$(saldo));
+ setTxt('h-ini',$$(c.saldoIni));setTxt('h-in',$$(hs.ing));setTxt('h-out',$$(hs.gas+hs.ret));setTxt('h-net',sg(hs.ing-hs.gas-hs.ret));
+ $('setup').hidden=!!c.setup;
+ // semáforo
+ let st,msg;const min=c.minimo||0;
+ if(min>0){
+  if(saldo<min){st='r';msg=`Bajo el colchón: faltan ${$$(min-saldo)} para tu mínimo de ${$$(min)}. No retires plata y prioriza los pagos fijos.`}
+  else if(saldo<min*1.25){st='y';msg=`Caja ajustada: solo ${$$(saldo-min)} por encima del colchón. Aplaza gastos que no sean urgentes.`}
+  else{st='g';msg=`Caja sana: ${$$(saldo-min)} por encima de tu colchón de ${$$(min)}.`}
+ }else{
+  if(saldo<0){st='r';msg='La caja está en negativo. Revisa los registros y frena los retiros.'}
+  else if(ms.net<0){st='y';msg='Este mes ha salido más de lo que ha entrado. Define tu colchón mínimo en Configuración.'}
+  else{st='g';msg='Flujo positivo este mes. Define tu colchón mínimo en Configuración para afinar el semáforo.'}
+ }
+ ['r','y','g'].forEach(k=>$('b-'+k).classList.toggle('on',k===st));
+ setTxt('semaforo',msg);
+ // meta
+ const ventas=sum(hoy,m=>m.tipo==='in'&&m.cat!=='Otro ingreso');
+ $('meta-box').hidden=!c.meta;
+ if(c.meta){const p=ventas/c.meta*100;setTxt('meta-txt',`Ventas de hoy: ${$$(ventas)} de ${$$(c.meta)} (${Math.round(p)}%)${p>=100?' · meta cumplida':' · faltan '+$$(c.meta-ventas)}`);$('meta-bar').style.width=Math.min(100,p)+'%'}
+ // hoy detalle
+ setTxt('hoy-txt',fdate(T));
+ CATS.in.slice(0,3).forEach((k,i)=>setTxt('d-c'+i,$$(sum(hoy,m=>m.tipo==='in'&&m.cat===k))));
+ setTxt('d-ret',$$(hs.ret));
+ const rec=sorted(S.movs).slice(0,5);
+ $('recent').innerHTML=rec.length?rec.map(row).join(''):'<li class="empty" style="display:block">Aún no hay movimientos. Registra la primera venta del día.</li>';
+ // mes
+ setTxt('ciclo-txt','· desde el '+flong(c.inicio));
+ setTxt('m-in',$$(ms.ing));setTxt('m-gas',$$(ms.gas));setTxt('m-ret',$$(ms.ret));
+ setTxt('m-op',sg(ms.op),ms.op<0?'neg':'pos');setTxt('m-net',sg(ms.net),ms.net<0?'neg':'pos');
+ const inItems=CATS.in.map(k=>[k,sum(cyc,m=>m.tipo==='in'&&m.cat===k)]);
+ $('bars-in').innerHTML=bars(inItems,Math.max(...inItems.map(x=>x[1])),'in');
+ const outItems=CATS.out.map(k=>[k,sum(cyc,m=>m.tipo==='out'&&m.cat===k)]);
+ $('bars-out').innerHTML=bars(outItems,Math.max(...outItems.map(x=>x[1])),'');
+ const tout=ms.gas+ms.ret,pr=tout?ms.ret/tout*100:0;
+ setTxt('v-op',$$(ms.gas));setTxt('v-ret',$$(ms.ret));
+ $('s-op').style.width=(tout?100-pr:0)+'%';$('s-ret').style.width=pr+'%';
+ setTxt('v-pct',tout?`De cada $100 que salieron, $${Math.round(pr)} fueron retiros personales.`:'Todavía no hay salidas este mes.');
+ setTxt('v-msg',ms.ret?`Sin los retiros, la caja tendría hoy ${$$(saldo+ms.ret)}. ${ms.op>0?`El negocio dejó ${$$(ms.op)} y retiraste el ${Math.round(ms.ret/ms.op*100)}% de eso.`:'El negocio no ha dejado ganancia este mes, así que cada retiro sale del capital de trabajo.'}`:'No hay retiros personales este mes. Si sacas plata para la casa, regístrala como “Retiro personal del dueño”.');
+ // config
+ renderHist();renderCierres();
+}
+
+/* ---------- historial ---------- */
+const fcat=$('f-cat');
+fcat.innerHTML='<option value="">Todas</option>'+[...CATS.in,...CATS.out].map(c=>`<option>${esc(c)}</option>`).join('');
+function filtered(){
+ const d=$('f-desde').value,h=$('f-hasta').value,t=$('f-tipo').value,k=fcat.value;
+ return sorted(S.movs.filter(m=>(!d||m.fecha>=d)&&(!h||m.fecha<=h)&&(!t||m.tipo===t)&&(!k||m.cat===k)));
+}
+function renderHist(){
+ const l=filtered(),s=stats(l);
+ $('f-tot').innerHTML=`<span>${l.length} registros</span><span class="pos">Entradas ${esc($$(s.ing))}</span><span class="neg">Salidas ${esc($$(s.gas+s.ret))}</span><span><b>Neto ${esc(sg(s.net))}</b></span>`;
+ $('hist').innerHTML=l.length?l.slice(0,shown).map(row).join(''):'<li class="empty" style="display:block">No hay movimientos con estos filtros.</li>';
+ $('more').hidden=l.length<=shown;
+}
+['f-desde','f-hasta','f-tipo','f-cat'].forEach(i=>$(i).addEventListener('input',()=>{shown=60;renderHist()}));
+$('more').addEventListener('click',()=>{shown+=60;renderHist()});
+$('quick').addEventListener('click',e=>{
+ const q=e.target.dataset.q;if(!q)return;const T=today();
+ $('f-hasta').value=q==='todo'?'':T;
+ $('f-desde').value=q==='hoy'?T:q==='7'?addDays(T,-6):q==='ciclo'?S.cfg.inicio:'';
+ shown=60;renderHist();
+});
+
+/* ---------- configuración ---------- */
+function fillCfg(){const c=S.cfg;$('c-saldo').value=grp(c.saldoIni);$('c-meta').value=grp(c.meta);$('c-min').value=grp(c.minimo);$('c-inicio').value=c.inicio;$('c-nuevo').value=today()}
+$('cfg-form').addEventListener('submit',e=>{
+ e.preventDefault();
+ Object.assign(S.cfg,{saldoIni:num($('c-saldo').value),meta:num($('c-meta').value),minimo:num($('c-min').value),inicio:$('c-inicio').value||today(),setup:true});
+ saveCfg();toast('Configuración guardada');
+});
+function renderCierres(){
+ const l=S.cfg.cierres||[];
+ $('cierres').tBodies[0].innerHTML=l.length?[...l].reverse().map(x=>`<tr><td>${esc(fdate(x.desde))} – ${esc(fdate(x.hasta))}</td><td class="n">${esc($$(x.ing))}</td><td class="n">${esc($$(x.gas))}</td><td class="n">${esc($$(x.ret))}</td><td class="n"><b>${esc($$(x.saldoFinal))}</b></td></tr>`).join(''):'<tr><td colspan="5" class="note">Aún no has cerrado ningún mes.</td></tr>';
+}
+
+/* ---------- exportar ---------- */
+const csvCell=v=>{const s=String(v??'');return /[;"\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
+function csv(list,title){
+ const s=stats(list);
+ const lines=[[title],['Ingresos',s.ing],['Costos y gastos',s.gas],['Retiros del dueño',s.ret],['Flujo neto',s.net],[],['Fecha','Tipo','Categoría','Medio de pago','Monto','Nota']];
+ sorted(list).reverse().forEach(m=>lines.push([m.fecha,m.tipo==='in'?'Ingreso':'Salida',m.cat,m.medio,m.tipo==='in'?m.monto:-m.monto,m.nota||'']));
+ return '\ufeff'+lines.map(r=>r.map(csvCell).join(';')).join('\r\n');
+}
+async function download(name,text){
+ try{if(dl){await dl.save({filename:name,data:text});toast('Archivo listo: '+name);return}}catch(e){toast('No se descargó el archivo');return}
+ try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type:name.endsWith('.json')?'application/json':'text/csv;charset=utf-8'}));a.download=name;document.body.append(a);a.click();a.remove();toast('Archivo listo: '+name)}catch(e){toast('No se pudo descargar; usa Copiar resumen')}
+}
+$('exp-c').addEventListener('click',()=>download(`caja-mes-${S.cfg.inicio}.csv`,csv(cycle(),'Mes desde '+S.cfg.inicio)));
+$('exp-all').addEventListener('click',()=>download(`caja-historial-${today()}.csv`,csv(S.movs,'Historial completo al '+today())));
+$('exp-f').addEventListener('click',()=>download(`caja-filtro-${today()}.csv`,csv(filtered(),'Movimientos filtrados')));
+$('copy').addEventListener('click',async()=>{
+ const s=stats(cycle()),sal=saldoAt();
+ const t=`Resumen de caja desde el ${flong(S.cfg.inicio)} hasta hoy (${flong(today())})\nSaldo inicial: ${$$(S.cfg.saldoIni)}\nIngresos: ${$$(s.ing)}\nCostos y gastos: ${$$(s.gas)}\nRetiros del dueño: ${$$(s.ret)}\nFlujo neto: ${sg(s.net)}\nSaldo actual: ${$$(sal)}\nColchón mínimo: ${$$(S.cfg.minimo)}`;
+ try{await navigator.clipboard.writeText(t);toast('Resumen copiado')}catch(e){ask(t,'Cerrar',true)}
+});
+
+/* ---------- cierre de mes ---------- */
+$('close').addEventListener('click',async()=>{
+ const start=$('c-nuevo').value||today(),c=S.cfg;
+ if(start<=c.inicio){toast('La fecha debe ser posterior al '+fdate(c.inicio));return}
+ const list=S.movs.filter(m=>m.fecha>=c.inicio&&m.fecha<start),s=stats(list),fin=saldoAt(start);
+ if(!await ask(`Cerrar el mes del ${flong(c.inicio)} al ${flong(addDays(start,-1))}:\nIngresos ${$$(s.ing)} · Gastos ${$$(s.gas)} · Retiros ${$$(s.ret)}\nSaldo final ${$$(fin)} pasará como saldo inicial del nuevo mes.\n\nTe recomendamos descargar el CSV antes.`,'Cerrar mes'))return;
+ c.cierres=[...(c.cierres||[]),{desde:c.inicio,hasta:addDays(start,-1),ing:s.ing,gas:s.gas,ret:s.ret,neto:s.net,saldoIni:c.saldoIni,saldoFinal:fin}];
+ c.saldoIni=fin;c.inicio=start;c.setup=true;saveCfg();fillCfg();toast('Mes cerrado. Nuevo mes desde el '+fdate(start));
+});
+
+/* ---------- datos ---------- */
+$('demo').addEventListener('click',async()=>{
+ if(S.movs.length&&!await ask('Ya tienes registros. ¿Agregar además datos de ejemplo?','Agregar'))return;
+ const T=today(),r=(a,b)=>Math.round((a+Math.random()*(b-a))/1000)*1000;let n=0;
+ const add=(f,t,monto,cat,medio,nota)=>saveMov({id:uid(),fecha:f,tipo:t,monto,cat,medio,nota:'Ejemplo · '+nota,ts:Date.now()+n++});
+ for(let i=13;i>=0;i--){
+  const f=addDays(T,-i);
+  add(f,'in',r(380000,620000),'Venta mostrador',MEDIOS[0],'ventas del día');
+  add(f,'in',r(150000,300000),'Venta transferencia/QR',MEDIOS[1],'Nequi y QR');
+  add(f,'in',r(90000,200000),'Domicilios',MEDIOS[1],'pedidos a domicilio');
+  add(f,'out',r(180000,320000),'Insumos / Mercancía',MEDIOS[0],'compra en plaza');
+  if(i%3===0)add(f,'out',r(40000,120000),RET,MEDIOS[0],'gastos de la casa');
+  if(i%7===0)add(f,'out',600000,'Nómina / Turnos',MEDIOS[1],'turnos de la semana');
+  if(i===10)add(f,'out',180000,'Servicios / Arriendo',MEDIOS[2],'pago gas y luz');
+  if(i===4)add(f,'out',65000,'Mantenimiento / Operación',MEDIOS[0],'empaques y servilletas');
+ }
+ if(!S.cfg.setup){Object.assign(S.cfg,{saldoIni:1500000,meta:900000,minimo:3500000,inicio:addDays(T,-13),setup:true});saveCfg();fillCfg()}
+ toast('Datos de ejemplo cargados');
+});
+$('wipe').addEventListener('click',async()=>{
+ if(!await ask('¿Borrar todos los movimientos, la configuración y los meses cerrados? Esto no se puede deshacer. Descarga el CSV antes si quieres conservarlos.','Borrar todo'))return;
+ const ids=S.movs.map(m=>m.id);
+ S={movs:[],cfg:{saldoIni:0,meta:0,minimo:0,inicio:today(),cierres:[],setup:false}};
+ lsSave();ids.forEach(id=>remote(()=>db.doc(base+id).delete()));remote(()=>db.doc(base+'config').delete());
+ endEdit();fillCfg();render();toast('Datos borrados');
+});
+
+/* ---------- diálogo y aviso ---------- */
+function ask(q,ok,info){
+ return new Promise(res=>{
+  $('m-q').textContent=q;
+  $('m-b').innerHTML=(info?'':'<button type="button" id="m-no">Cancelar</button>')+`<button type="button" class="pri" id="m-ok">${esc(ok)}</button>`;
+  $('modal').classList.add('on');$('m-ok').focus();
+  const done=v=>{$('modal').classList.remove('on');res(v)};
+  $('m-ok').onclick=()=>done(true);if(!info)$('m-no').onclick=()=>done(false);
+ });
+}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('modal').classList.contains('on'))($('m-no')||$('m-ok')).click()});
+let okT,okAt=0;
+function success(title,detail){
+ okAt=Date.now();setTxt('ok-t',title);setTxt('ok-d',detail);$('ok').classList.add('on');$('ok-b').focus({preventScroll:true});
+ clearTimeout(okT);okT=setTimeout(closeOk,2200);
+}
+function closeOk(e){if(e&&Date.now()-okAt<500)return;clearTimeout(okT);if(!$('ok').classList.contains('on'))return;$('ok').classList.remove('on');$('monto').focus({preventScroll:true})}
+$('ok-b').addEventListener('click',closeOk);
+$('ok').addEventListener('click',e=>{if(e.target.id==='ok')closeOk(e)});
+document.addEventListener('keydown',e=>{if((e.key==='Escape'||e.key==='Enter')&&$('ok').classList.contains('on')){e.preventDefault();closeOk(e)}});
+let tt;
+function toast(t,undo){
+ setTxt('t-txt',t);const b=$('t-btn');b.hidden=!undo;b.onclick=()=>{undo();$('toast').classList.remove('on')};
+ $('toast').classList.add('on');clearTimeout(tt);tt=setTimeout(()=>$('toast').classList.remove('on'),undo?6000:2800);
+}
+
+/* ---------- respaldo ---------- */
+$('backup').addEventListener('click',()=>download(`caja-respaldo-${today()}.json`,JSON.stringify({app:'caja-diaria',v:1,fecha:today(),...S})));
+$('restore').addEventListener('change',async e=>{
+ const f=e.target.files[0];e.target.value='';if(!f)return;
+ let d;try{d=JSON.parse(await f.text())}catch(x){toast('Ese archivo no es un respaldo válido');return}
+ if(!d||!Array.isArray(d.movs)||!d.cfg){toast('Ese archivo no es un respaldo válido');return}
+ if(!await ask(`¿Restaurar el respaldo del ${d.fecha?flong(d.fecha):'archivo'}?\nTiene ${d.movs.length} movimientos y reemplaza los datos de este equipo.`,'Restaurar'))return;
+ S={movs:d.movs.filter(m=>m&&m.id&&m.fecha&&m.monto>=0),cfg:{...S.cfg,...d.cfg}};lsSave();endEdit();fillCfg();render();toast('Respaldo restaurado');
+});
+$('restore').previousElementSibling.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('restore').click()}});
+
+/* ---------- instalar como app ---------- */
+let inst=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();inst=e;$('install').hidden=false});
+$('install').addEventListener('click',async()=>{if(!inst)return;inst.prompt();await inst.userChoice.catch(()=>{});inst=null;$('install').hidden=true});
+addEventListener('appinstalled',()=>{$('install').hidden=true;toast('App instalada')});
+const standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&!standalone)$('ios').hidden=false;
+if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+
+fillCfg();syncTipo();render();
+}
+</script>
+</body>
+</html>
